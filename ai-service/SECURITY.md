@@ -19,3 +19,16 @@
 ## 5. Data Privacy
 - Risk: Sending sensitive data to AI model
 - Mitigation: Avoid including personal/sensitive data in prompts
+# Security Considerations
+
+## 6. Denial of Service (DoS)
+Repeated requests can overload the AI service.
+Mitigation: Retry limits and planned rate limiting.
+
+## 4. Malicious Input
+Users may send harmful or unexpected data.
+Mitigation: Input validation and sanitisation.
+
+## 5. AI Output Manipulation
+AI may return unsafe or malformed responses.
+Mitigation: JSON parsing and fallback handling.
