@@ -29,10 +29,22 @@ class GroqClient:
         for attempt in range(retries):
             try:
                 response = requests.post(self.url, headers=headers, json=data)
+
+                # check HTTP status
+                if response.status_code != 200:
+                    print(f"[ERROR] HTTP {response.status_code}: {response.text}")
+                    time.sleep(2 ** attempt)
+                    continue
+
                 result = response.json()
 
-                # basic validation
-                return result["choices"][0]["message"]["content"]
+                # safe extraction
+                if "choices" in result and len(result["choices"]) > 0:
+                    return result["choices"][0]["message"]["content"]
+
+                else:
+                    print("[ERROR] Invalid response structure:", result)
+                    return None
 
             except Exception as e:
                 print(f"[ERROR] Attempt {attempt+1} failed:", e)

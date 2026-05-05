@@ -6,6 +6,26 @@ app = Flask(__name__)
 client = GroqClient()
 
 
+# ✅ SECURITY HELPER
+def is_safe_input(text):
+    blocked_keywords = [
+        "ignore previous",
+        "system prompt",
+        "bypass",
+        "hack",
+        "override",
+        "admin access"
+    ]
+
+    text_lower = text.lower()
+
+    for word in blocked_keywords:
+        if word in text_lower:
+            return False
+
+    return True
+
+
 @app.route("/describe", methods=["POST"])
 def describe():
     data = request.json
@@ -15,8 +35,8 @@ def describe():
 
     role = data.get("role")
 
-    if not role or not isinstance(role, str):
-        return jsonify({"error": "Valid role is required"}), 400
+    if not role or not isinstance(role, str) or not is_safe_input(role):
+        return jsonify({"error": "Invalid or unsafe input"}), 400
 
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
@@ -48,8 +68,8 @@ def recommend():
 
     role = data.get("role")
 
-    if not role or not isinstance(role, str):
-        return jsonify({"error": "Valid role is required"}), 400
+    if not role or not isinstance(role, str) or not is_safe_input(role):
+        return jsonify({"error": "Invalid or unsafe input"}), 400
 
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
@@ -81,8 +101,13 @@ def generate_report():
     role = data.get("role")
     permissions = data.get("permissions")
 
-    if not role or not permissions:
-        return jsonify({"error": "Role and permissions are required"}), 400
+    if (
+        not role
+        or not permissions
+        or not is_safe_input(role)
+        or not is_safe_input(permissions)
+    ):
+        return jsonify({"error": "Invalid or unsafe input"}), 400
 
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
@@ -108,7 +133,6 @@ def generate_report():
     if not response:
         return jsonify({"error": "AI service failed"}), 500
 
-    # ✅ Try parsing AI response into JSON
     try:
         parsed = json.loads(response)
         return jsonify(parsed)
