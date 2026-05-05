@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify
 from services.groq_client import GroqClient
+import json
 
 app = Flask(__name__)
 client = GroqClient()
@@ -70,7 +71,6 @@ def recommend():
     return jsonify({"permissions": response})
 
 
-# ✅ NEW ENDPOINT (Day 5)
 @app.route("/generate-report", methods=["POST"])
 def generate_report():
     data = request.json
@@ -87,18 +87,20 @@ def generate_report():
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
 
-    Generate a professional RBAC report.
+    Return ONLY valid JSON. Do not include explanation text.
+
+    Format:
+    {{
+      "role_summary": "...",
+      "permissions": [
+        {{"name": "permission", "description": "..."}}
+      ],
+      "security_considerations": ["...", "..."],
+      "best_practices": ["...", "..."]
+    }}
 
     Role: {role}
     Permissions: {permissions}
-
-    Include:
-    1. Role summary
-    2. Explanation of each permission
-    3. Security considerations
-    4. Best practices
-
-    Keep it structured and professional.
     """
 
     response = client.generate(prompt)
@@ -106,7 +108,15 @@ def generate_report():
     if not response:
         return jsonify({"error": "AI service failed"}), 500
 
-    return jsonify({"report": response})
+    # ✅ Try parsing AI response into JSON
+    try:
+        parsed = json.loads(response)
+        return jsonify(parsed)
+    except Exception:
+        return jsonify({
+            "error": "Invalid JSON from AI",
+            "raw_response": response
+        }), 500
 
 
 if __name__ == "__main__":
