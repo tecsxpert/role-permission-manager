@@ -14,11 +14,9 @@ def describe():
 
     role = data.get("role")
 
-    # Validation
     if not role or not isinstance(role, str):
         return jsonify({"error": "Valid role is required"}), 400
 
-    # Improved prompt
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
 
@@ -34,7 +32,6 @@ def describe():
 
     response = client.generate(prompt)
 
-    # Failure handling
     if not response:
         return jsonify({"error": "AI service failed"}), 500
 
@@ -50,11 +47,9 @@ def recommend():
 
     role = data.get("role")
 
-    # Validation
     if not role or not isinstance(role, str):
         return jsonify({"error": "Valid role is required"}), 400
 
-    # Improved prompt
     prompt = f"""
     You are an expert in Role-Based Access Control (RBAC).
 
@@ -69,11 +64,49 @@ def recommend():
 
     response = client.generate(prompt)
 
-    # Failure handling
     if not response:
         return jsonify({"error": "AI service failed"}), 500
 
     return jsonify({"permissions": response})
+
+
+# ✅ NEW ENDPOINT (Day 5)
+@app.route("/generate-report", methods=["POST"])
+def generate_report():
+    data = request.json
+
+    if not data:
+        return jsonify({"error": "Request body required"}), 400
+
+    role = data.get("role")
+    permissions = data.get("permissions")
+
+    if not role or not permissions:
+        return jsonify({"error": "Role and permissions are required"}), 400
+
+    prompt = f"""
+    You are an expert in Role-Based Access Control (RBAC).
+
+    Generate a professional RBAC report.
+
+    Role: {role}
+    Permissions: {permissions}
+
+    Include:
+    1. Role summary
+    2. Explanation of each permission
+    3. Security considerations
+    4. Best practices
+
+    Keep it structured and professional.
+    """
+
+    response = client.generate(prompt)
+
+    if not response:
+        return jsonify({"error": "AI service failed"}), 500
+
+    return jsonify({"report": response})
 
 
 if __name__ == "__main__":
