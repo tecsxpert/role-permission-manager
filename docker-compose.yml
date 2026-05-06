@@ -1,0 +1,61 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: rpm_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Preeti@20042004
+      MYSQL_DATABASE: mydb
+    ports:
+      - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: rpm_redis
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./backend
+    container_name: rpm_api
+    ports:
+      - "9090:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/mydb?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Preeti@20042004
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+  adminer:
+    image: adminer
+    container_name: rpm_adminer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - mysql
+
+  redis-commander:
+    image: rediscommander/redis-commander
+    container_name: rpm_redis_ui
+    ports:
+      - "8083:8081"
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    depends_on:
+      - redis
