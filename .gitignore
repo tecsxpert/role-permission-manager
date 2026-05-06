@@ -1,2 +1,9 @@
 .env
 __pycache__/
+
+# Java / Maven
+target/
+*.class
+
+# OS
+.DS_Store

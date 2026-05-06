@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
 class GroqClient:
     def __init__(self):
         self.api_key = os.getenv("GROQ_API_KEY")
@@ -30,24 +31,24 @@ class GroqClient:
             try:
                 response = requests.post(self.url, headers=headers, json=data)
 
-                # check HTTP status
+                # ❗ check HTTP status
                 if response.status_code != 200:
                     print(f"[ERROR] HTTP {response.status_code}: {response.text}")
-                    time.sleep(2 ** attempt)
                     continue
 
                 result = response.json()
 
-                # safe extraction
-                if "choices" in result and len(result["choices"]) > 0:
-                    return result["choices"][0]["message"]["content"]
+                # ❗ safe parsing
+                if "choices" not in result:
+                    print("[ERROR] Invalid response format")
+                    continue
 
-                else:
-                    print("[ERROR] Invalid response structure:", result)
-                    return None
+                return result["choices"][0]["message"]["content"]
 
             except Exception as e:
-                print(f"[ERROR] Attempt {attempt+1} failed:", e)
-                time.sleep(2 ** attempt)  # exponential backoff
+                print(f"[ERROR] Attempt {attempt + 1} failed:", e)
+
+            # exponential backoff
+            time.sleep(2 ** attempt)
 
         return None

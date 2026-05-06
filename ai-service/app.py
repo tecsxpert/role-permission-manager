@@ -1,80 +1,117 @@
 from flask import Flask, request, jsonify
 from services.groq_client import GroqClient
 import json
+import re
+
+# ✅ Rate Limiter
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 app = Flask(__name__)
 client = GroqClient()
 
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["30 per minute"]
+)
 
-# ✅ SECURITY HELPER
-def is_safe_input(text):
+
+# ---------------------------
+# SECURITY (Day 3)
+# ---------------------------
+def sanitize_input(text):
+    if not text or not isinstance(text, str):
+        return None
+
+    # ✅ Remove HTML tags
+    text = re.sub(r"<.*?>", "", text)
+
+    # ✅ Detect prompt injection
     blocked_keywords = [
         "ignore previous",
         "system prompt",
         "bypass",
         "hack",
         "override",
+        "act as",
         "admin access"
     ]
 
-    text_lower = text.lower()
+    lower_text = text.lower()
 
     for word in blocked_keywords:
-        if word in text_lower:
-            return False
+        if word in lower_text:
+            return None
 
-    return True
+    return text.strip()
 
 
-# ✅ CLEAN AI JSON (Day 7)
+# ---------------------------
+# CLEAN AI JSON (Day 7)
+# ---------------------------
 def clean_ai_json(response_text):
     if not response_text:
         return None
 
     response_text = response_text.strip()
 
-    # Remove ```json ... ``` or ``` ... ```
     if response_text.startswith("```"):
         response_text = response_text.strip("`")
 
-        # Remove "json" if present
         if response_text.lower().startswith("json"):
             response_text = response_text[4:].strip()
 
     return response_text
 
 
+# ---------------------------
+# STANDARD RESPONSE FORMAT (Day 8)
+# ---------------------------
+def success_response(data):
+    return jsonify({
+        "success": True,
+        "data": data
+    })
+
+
+def error_response(message, code=400):
+    return jsonify({
+        "success": False,
+        "error": message
+    }), code
+
+
+# ---------------------------
+# ENDPOINTS
+# ---------------------------
+
 @app.route("/describe", methods=["POST"])
 def describe():
     data = request.json
 
     if not data:
-        return jsonify({"error": "Request body required"}), 400
+        return error_response("Request body required")
 
-    role = data.get("role")
+    role = sanitize_input(data.get("role"))
 
-    if not role or not isinstance(role, str) or not is_safe_input(role):
-        return jsonify({"error": "Invalid or unsafe input"}), 400
+    if not role:
+        return error_response("Invalid or unsafe input")
 
     prompt = f"""
-    You are an expert in Role-Based Access Control (RBAC).
+    You are an expert in RBAC.
 
     Describe the role: {role}
-
-    Include:
-    - Key responsibilities
-    - Typical use cases
-    - Importance in system security
-
-    Keep it clear and professional.
     """
 
     response = client.generate(prompt)
 
     if not response:
-        return jsonify({"error": "AI service failed"}), 500
+        return error_response("AI service failed", 500)
 
-    return jsonify({"description": response})
+    return success_response({
+        "description": response
+    })
 
 
 @app.route("/recommend", methods=["POST"])
@@ -82,31 +119,25 @@ def recommend():
     data = request.json
 
     if not data:
-        return jsonify({"error": "Request body required"}), 400
+        return error_response("Request body required")
 
-    role = data.get("role")
+    role = sanitize_input(data.get("role"))
 
-    if not role or not isinstance(role, str) or not is_safe_input(role):
-        return jsonify({"error": "Invalid or unsafe input"}), 400
+    if not role:
+        return error_response("Invalid or unsafe input")
 
     prompt = f"""
-    You are an expert in Role-Based Access Control (RBAC).
-
-    Suggest permissions for the role: {role}
-
-    Return:
-    - A clear list of permissions
-    - Short explanation for each
-
-    Keep it structured and concise.
+    Suggest permissions for role: {role}
     """
 
     response = client.generate(prompt)
 
     if not response:
-        return jsonify({"error": "AI service failed"}), 500
+        return error_response("AI service failed", 500)
 
-    return jsonify({"permissions": response})
+    return success_response({
+        "permissions": response
+    })
 
 
 @app.route("/generate-report", methods=["POST"])
@@ -114,32 +145,24 @@ def generate_report():
     data = request.json
 
     if not data:
-        return jsonify({"error": "Request body required"}), 400
+        return error_response("Request body required")
 
-    role = data.get("role")
-    permissions = data.get("permissions")
+    role = sanitize_input(data.get("role"))
+    permissions = sanitize_input(data.get("permissions"))
 
-    if (
-        not role
-        or not permissions
-        or not is_safe_input(role)
-        or not is_safe_input(permissions)
-    ):
-        return jsonify({"error": "Invalid or unsafe input"}), 400
+    if not role or not permissions:
+        return error_response("Invalid or unsafe input")
 
     prompt = f"""
-    You are an expert in Role-Based Access Control (RBAC).
+    Return ONLY valid JSON.
 
-    Return ONLY valid JSON. Do not include explanation text.
-
-    Format:
     {{
       "role_summary": "...",
       "permissions": [
-        {{"name": "permission", "description": "..."}}
+        {{"name": "...", "description": "..."}}
       ],
-      "security_considerations": ["...", "..."],
-      "best_practices": ["...", "..."]
+      "security_considerations": ["..."],
+      "best_practices": ["..."]
     }}
 
     Role: {role}
@@ -149,16 +172,16 @@ def generate_report():
     response = client.generate(prompt)
 
     if not response:
-        return jsonify({"error": "AI service failed"}), 500
+        return error_response("AI service failed", 500)
 
-    # ✅ CLEAN + PARSE (Day 7 fix)
     cleaned = clean_ai_json(response)
 
     try:
         parsed = json.loads(cleaned)
-        return jsonify(parsed)
+        return success_response(parsed)
     except Exception:
         return jsonify({
+            "success": False,
             "error": "Invalid JSON after cleaning",
             "raw_response": response
         }), 500
