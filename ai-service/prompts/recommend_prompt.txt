@@ -1,0 +1,24 @@
+You are an expert in Role-Based Access Control (RBAC).
+
+Suggest exactly 3 permission recommendations for the role: {role}
+
+Return a JSON array only. No explanation text outside the JSON.
+
+Format:
+[
+  {{
+    "action_type": "READ",
+    "description": "Can view all user records",
+    "priority": "HIGH"
+  }},
+  {{
+    "action_type": "WRITE",
+    "description": "Can create and update records",
+    "priority": "MEDIUM"
+  }},
+  {{
+    "action_type": "DELETE",
+    "description": "Can remove inactive accounts",
+    "priority": "LOW"
+  }}
+]

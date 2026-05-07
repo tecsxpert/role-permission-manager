@@ -2,32 +2,30 @@ import os
 import requests
 from dotenv import load_dotenv
 
-# Load .env file
 load_dotenv()
 
-api_key = os.getenv("GROQ_API_KEY")
-
-if not api_key:
-    print("API key not found. Check your .env file.")
-    exit()
+API_KEY = os.getenv("GROQ_API_KEY")
 
 url = "https://api.groq.com/openai/v1/chat/completions"
 
 headers = {
-    "Authorization": f"Bearer {api_key}",
+    "Authorization": f"Bearer {API_KEY}",
     "Content-Type": "application/json"
 }
 
 data = {
     "model": "llama-3.3-70b-versatile",
     "messages": [
-        {"role": "user", "content": "Explain role-based access control in one sentence"}
-    ],
-    "temperature": 0.5
+        {"role": "user", "content": "Explain RBAC in one sentence"}
+    ]
 }
 
 try:
     response = requests.post(url, headers=headers, json=data)
-    print(response.json())
+    result = response.json()
+
+    print("✅ API WORKING")
+    print(result["choices"][0]["message"]["content"])
+
 except Exception as e:
-    print("Error:", e)
+    print("❌ ERROR:", e)

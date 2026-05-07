@@ -1,0 +1,17 @@
+You are an expert in Role-Based Access Control (RBAC).
+
+Generate a security report for the following:
+Role: {role}
+Permissions: {permissions}
+
+Return ONLY valid JSON. No markdown, no explanation outside the JSON.
+
+Format:
+{{
+  "title": "Security Report for {role}",
+  "summary": "one sentence summary",
+  "overview": "2-3 sentence overview of the role and its permissions",
+  "key_items": ["item 1", "item 2", "item 3"],
+  "recommendations": ["recommendation 1", "recommendation 2", "recommendation 3"],
+  "generated_at": "{generated_at}"
+}}

@@ -1,10 +1,12 @@
-package com.internship_tool.service;
+package com.internship.tool.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.boot.web.client.RestTemplateBuilder;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -12,84 +14,78 @@ import java.util.Map;
 public class AiServiceClient {
 
     private final RestTemplate restTemplate;
-    private final String BASE_URL = "http://localhost:5000";
 
-    public AiServiceClient() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10000);
-        factory.setReadTimeout(10000);
+    @Value("${ai.service.base-url:http://localhost:5000}")
+    private String baseUrl;
 
-        this.restTemplate = new RestTemplate(factory);
+    public AiServiceClient(RestTemplateBuilder builder) {
+        this.restTemplate = builder
+                .connectTimeout(Duration.ofSeconds(10))
+                .readTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
+    private HttpEntity<Map<String, String>> buildRequest(Map<String, String> body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        return new HttpEntity<>(body, headers);
+    }
+
+    // ----------------------------
+    // DESCRIBE
+    // ----------------------------
     public String describeRole(String role) {
         try {
-            String url = BASE_URL + "/describe";
+            Map<String, String> body = new HashMap<>();
+            body.put("role", role);
 
-            Map<String, String> request = new HashMap<>();
-            request.put("role", role);
-
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, request, Map.class);
-
-            return extractData(response);
+            ResponseEntity<String> response = restTemplate.postForEntity(
+                baseUrl + "/describe", buildRequest(body), String.class
+            );
+            return response.getBody();
 
         } catch (Exception e) {
-            System.out.println("[AI ERROR] describeRole: " + e.getMessage());
+            System.err.println("[AiServiceClient] describeRole failed: " + e.getMessage());
             return null;
         }
     }
 
+    // ----------------------------
+    // RECOMMEND
+    // ----------------------------
     public String recommendPermissions(String role) {
         try {
-            String url = BASE_URL + "/recommend";
+            Map<String, String> body = new HashMap<>();
+            body.put("role", role);
 
-            Map<String, String> request = new HashMap<>();
-            request.put("role", role);
-
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, request, Map.class);
-
-            return extractData(response);
+            ResponseEntity<String> response = restTemplate.postForEntity(
+                baseUrl + "/recommend", buildRequest(body), String.class
+            );
+            return response.getBody();
 
         } catch (Exception e) {
-            System.out.println("[AI ERROR] recommendPermissions: " + e.getMessage());
+            System.err.println("[AiServiceClient] recommendPermissions failed: " + e.getMessage());
             return null;
         }
     }
 
-    public Map generateReport(String role, String permissions) {
+    // ----------------------------
+    // GENERATE REPORT
+    // ----------------------------
+    public String generateReport(String role, String permissions) {
         try {
-            String url = BASE_URL + "/generate-report";
+            Map<String, String> body = new HashMap<>();
+            body.put("role", role);
+            body.put("permissions", permissions);
 
-            Map<String, String> request = new HashMap<>();
-            request.put("role", role);
-            request.put("permissions", permissions);
-
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, request, Map.class);
-
-            if (response.getBody() != null && (Boolean) response.getBody().get("success")) {
-                return (Map) response.getBody().get("data");
-            }
+            ResponseEntity<String> response = restTemplate.postForEntity(
+                baseUrl + "/generate-report", buildRequest(body), String.class
+            );
+            return response.getBody();
 
         } catch (Exception e) {
-            System.out.println("[AI ERROR] generateReport: " + e.getMessage());
+            System.err.println("[AiServiceClient] generateReport failed: " + e.getMessage());
+            return null;
         }
-
-        return null;
-    }
-
-    private String extractData(ResponseEntity<Map> response) {
-        if (response.getBody() != null && (Boolean) response.getBody().get("success")) {
-            Map data = (Map) response.getBody().get("data");
-
-            if (data.containsKey("description")) {
-                return data.get("description").toString();
-            }
-
-            if (data.containsKey("permissions")) {
-                return data.get("permissions").toString();
-            }
-        }
-
-        return null;
     }
 }
