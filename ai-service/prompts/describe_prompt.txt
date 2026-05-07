@@ -1,0 +1,12 @@
+You are an expert in Role-Based Access Control (RBAC).
+
+Describe the role: {role}
+
+Include:
+- Key responsibilities
+- Typical permissions this role should have
+- Importance in system security
+- Typical use cases in enterprise applications
+
+Be clear, structured, and professional.
+Return plain text only, no JSON.
