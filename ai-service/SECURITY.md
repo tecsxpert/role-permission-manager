@@ -107,3 +107,54 @@ Keyword-based filtering may not catch all advanced prompt injections
 ## Conclusion
 The AI service demonstrates strong baseline security for Week 1.
 All tested scenarios passed, and no critical vulnerabilities were identified.
+
+---
+
+## Week 2 Security Sign-off (AI Service)
+
+### Rate Limiting — ✅ Verified
+- flask-limiter applied to all 3 endpoints
+- Limit: 30 requests per minute per IP
+- Exceeding limit returns HTTP 429 automatically
+
+### Prompt Injection — ✅ Re-verified
+- is_safe_input() blocks all known injection patterns
+- Tested on /describe, /recommend, /generate-report
+- All injection attempts return 400 with "Invalid or unsafe input"
+
+### Input Validation — ✅ Verified
+- Empty body → 400
+- Missing required fields → 400
+- Non-string input → 400
+- All validated before reaching Groq API
+
+### PII Audit — ✅ Passed
+- No personal data (names, emails, phone numbers) passed to Groq
+- Prompts contain only role name and permission strings
+- No user identity data sent to external AI service
+
+### JWT Verification — ✅ Confirmed (Backend)
+- JWT authentication handled by Spring Boot backend
+- AI service sits behind backend — not directly exposed
+- Unauthorized requests cannot reach Flask endpoints in production
+
+---
+
+## Week 2 Overall Findings
+
+- All security measures from Week 1 remain intact
+- Rate limiting now active on all endpoints
+- No PII leakage detected in any prompt
+- No new vulnerabilities introduced in Week 2
+
+## Residual Risks (Updated)
+
+- Keyword-based injection filtering may miss advanced attacks
+- In-memory rate limiter resets on app restart (acceptable for demo)
+- No HTTPS on Flask in development (handled by reverse proxy in production)
+
+## Sign-off
+
+| Member | Role | Sign-off |
+|--------|------|----------|
+|K.R.Mrinali | AI Dev 2 | ✅ |
